@@ -19,6 +19,19 @@ static void applyOnCpu(void *)
         uint64_t n = (v & ~msr_ops[i].clear) | msr_ops[i].set;
         if (n != v) wrmsr64(msr_ops[i].index, n);
     }
+#if HPMSR_PL1_W || HPMSR_PL2_W
+    uint64_t u = rdmsr64(0x606) & 0xF;           // power unit = 1/2^u W
+    uint64_t v = rdmsr64(0x610), n = v;
+    if (!(v >> 63)) {                            // not locked
+#if HPMSR_PL1_W
+        n = (n & ~0x7FFFULL) | (((uint64_t)HPMSR_PL1_W << u) & 0x7FFF) | (1ULL << 15);
+#endif
+#if HPMSR_PL2_W
+        n = (n & ~(0x7FFFULL << 32)) | ((((uint64_t)HPMSR_PL2_W << u) & 0x7FFF) << 32) | (1ULL << 47);
+#endif
+        if (n != v) wrmsr64(0x610, n);
+    }
+#endif
 }
 
 bool HPMSR::init(OSDictionary *dict)
@@ -41,12 +54,22 @@ void HPMSR::setMSR()
     mp_rendezvous_no_intrs(applyOnCpu, nullptr); // every logical CPU
 }
 
+void HPMSR::logState(const char *why)
+{
+    uint64_t u = rdmsr64(0x606) & 0xF, p = rdmsr64(0x610);
+    IOLog(TAG "%s: PROCHOT(0x1FC)=0x%llx MISC(0x1A0)=0x%llx PL1=%llu.%02llu W PL2=%llu.%02llu W locked=%d\n", why,
+          rdmsr64(0x1FC), rdmsr64(0x1A0),
+          (p & 0x7FFF) >> u, ((p & 0x7FFF) * 100 >> u) % 100,
+          ((p >> 32) & 0x7FFF) >> u, (((p >> 32) & 0x7FFF) * 100 >> u) % 100, (int)(p >> 63));
+}
+
 bool HPMSR::start(IOService *provider)
 {
     if (!super::start(provider)) return false;
     IOLog(TAG "Starting\n");
 
     setMSR();
+    logState("start");
 
     PMinit();
     provider->joinPMtree(this);
@@ -90,6 +113,7 @@ IOReturn HPMSR::setPowerState(unsigned long whichState, IOService *whatDevice)
 {
     if (kIOPMPowerOff != whichState) {
         setMSR();                                   // woke up
+        logState("wake");
         if (timer) timer->setTimeoutMS(1000);       // firmware may reset again shortly after wake
     }
     return kIOPMAckImplied;

@@ -16,6 +16,10 @@ static const MsrOp msr_ops[] = {
 };
 // Re-apply interval in ms (catches AC plug/unplug, EC/thermal resets). 0 = only start + wake.
 #define HPMSR_POLL_MS 2000
+// Package power limits in watts (MSR 0x610). i5-7200U: TDP 15 W, cTDP-up 25 W. 0 = leave untouched.
+// Skipped automatically if firmware locked the register. Weak/non-genuine battery: keep PL1 low (e.g. 10-12).
+#define HPMSR_PL1_W 15
+#define HPMSR_PL2_W 25
 
 class HPMSR : public IOService
 {
@@ -28,6 +32,7 @@ public:
     virtual void stop(IOService *provider);
     virtual IOReturn setPowerState(unsigned long whichState, IOService * whatDevice);
     void setMSR();
+    void logState(const char *why);
 private:
     IOTimerEventSource *timer = nullptr;
 };
