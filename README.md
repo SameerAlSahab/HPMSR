@@ -37,7 +37,8 @@ ioreg -l -c HPMSR | grep -iE "msr|count|poll|bit"
 - `TurboDisabledBit38 = 0` and `BDPROCHOTBit0 = 0`: the bits are clear on this core.
 - `ReapplyCount > 0`: firmware/EC sets them again after HPMSR cleared them (lower `hpmsr_poll`).
 - `PkgLimitLocked = 1`: PL1/PL2 cannot be changed from the OS.
-- `MSR_1AD_TURBO_RATIO`, `MSR_64C_TURBO_ACT`: extra limits to compare against `powermetrics`.
+- `MSR_1AD_TURBO_RATIO`, `MSR_64C_TURBO_ACT`, `MSR_601_VR_CURRENT`: extra limits to compare against `powermetrics`.
+- `PerfLimitSeen_16bit`: OR of the live "limit reasons" bits (MSR 0x64F) seen while polling. Run a load, then read it: it names what holds the clock down (PROCHOT, thermal, VR, power limit...).
 
 Then run a 4-thread load on battery and watch the frequency (Intel Power Gadget or
 `sudo powermetrics --samplers cpu_power -i 1000`).

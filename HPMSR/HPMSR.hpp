@@ -39,6 +39,7 @@ private:
     unsigned long applyCount = 0;        // full applies done
     unsigned long reapplyCount = 0;      // times poll() found turbo-disable / PROCHOT set again
     unsigned long pollTicks = 0;
+    uint64_t limitSeen = 0;              // OR of MSR 0x64F status bits seen while polling
 };
 
 #endif /* HPMSR_h */

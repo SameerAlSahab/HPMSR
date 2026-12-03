@@ -22,6 +22,8 @@ enum : uint32_t {
     MSR_RAPL_UNIT   = 0x606,
     MSR_PKG_LIMIT   = 0x610,   // PL1 [14:0] en[15], PL2 [46:32] en[47], lock [63]
     MSR_TURBO_ACT   = 0x64C,   // [7:0] turbo activation ratio, lock [31]
+    MSR_VR_CURRENT  = 0x601,   // VR current config (PL4/IccMax), diagnostics only
+    MSR_PERF_LIMIT  = 0x64F,   // core perf limit reasons: [15:0] live status, [31:16] sticky log
 };
 
 // Configuration. Plain globals because the rendezvous callback gets no context.
@@ -118,6 +120,10 @@ void HPMSR::publish(const char *why)
     if (gCfg.extDiag) {
         setProperty("MSR_1AD_TURBO_RATIO", rdmsr64(MSR_TURBO_RATIO), 64);
         setProperty("MSR_64C_TURBO_ACT", rdmsr64(MSR_TURBO_ACT), 64);
+        setProperty("MSR_601_VR_CURRENT", rdmsr64(MSR_VR_CURRENT), 64);
+        setProperty("MSR_64F_PERF_LIMIT_NOW", rdmsr64(MSR_PERF_LIMIT), 64);
+        // OR of every live status bit [15:0] seen while polling: run a load, then read this.
+        setProperty("PerfLimitSeen_16bit", (uint64_t)limitSeen, 64);
     }
     setProperty("ApplyCount", applyCount, 64);
     setProperty("ReapplyCount", reapplyCount, 64);   // > 0 means firmware/EC re-sets the bits after us
@@ -140,6 +146,7 @@ void HPMSR::poll()
 {
     // Cheap path: look at this CPU only. Full rendezvous (IPI to all cores) only when something was
     // undone, plus a safety re-apply every 8th tick for bits that flipped on another core.
+    if (gCfg.extDiag) limitSeen |= (rdmsr64(MSR_PERF_LIMIT) & 0xFFFF);
     bool undone = (rdmsr64(MSR_MISC_ENABLE) & BIT64(38)) || (rdmsr64(MSR_POWER_CTL) & BIT64(0));
     if (undone) reapplyCount++;
     if (undone || (++pollTicks & 7) == 0)
