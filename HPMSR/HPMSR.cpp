@@ -23,6 +23,7 @@ enum : uint32_t {
     MSR_PKG_LIMIT   = 0x610,   // PL1 [14:0] en[15], PL2 [46:32] en[47], lock [63]
     MSR_TURBO_ACT   = 0x64C,   // [7:0] turbo activation ratio, lock [31]
     MSR_VR_CURRENT  = 0x601,   // VR current config (PL4/IccMax), diagnostics only
+    MSR_PSYS_LIMIT  = 0x65C,   // platform (PSys) power limit PL1/PL2, opt-in via hpmsr_psys=1
     MSR_PERF_LIMIT  = 0x64F,   // core perf limit reasons: [15:0] live status, [31:16] sticky log
 };
 
@@ -34,6 +35,9 @@ static struct {
     uint32_t pl1W     = 0;
     uint32_t pl2W     = 0;
     uint32_t tact     = 0xFFFF;   // 0xFFFF = untouched
+    bool     psys     = false;    // read (and optionally write) MSR 0x65C
+    uint32_t psysPl1W = 0;
+    uint32_t psysPl2W = 0;
     bool     extDiag  = false;    // safe to read 0x1AD / 0x64C on this CPU model
 } gCfg;
 
@@ -83,6 +87,17 @@ static void applyPackage(void)
             if (n != v) wrmsr64(MSR_PKG_LIMIT, n);
         }
     }
+    if (gCfg.extDiag && gCfg.psys && (gCfg.psysPl1W || gCfg.psysPl2W)) {
+        uint64_t u = rdmsr64(MSR_RAPL_UNIT) & 0xF;
+        uint64_t v = rdmsr64(MSR_PSYS_LIMIT), n = v;
+        if (!(v >> 63)) {                                             // not locked
+            if (gCfg.psysPl1W)
+                n = (n & ~0x7FFFULL) | (((uint64_t)gCfg.psysPl1W << u) & 0x7FFF) | BIT64(15);
+            if (gCfg.psysPl2W)
+                n = (n & ~(0x7FFFULL << 32)) | ((((uint64_t)gCfg.psysPl2W << u) & 0x7FFF) << 32) | BIT64(47);
+            if (n != v) wrmsr64(MSR_PSYS_LIMIT, n);
+        }
+    }
     if (gCfg.extDiag && gCfg.tact != 0xFFFF) {
         uint64_t v = rdmsr64(MSR_TURBO_ACT);
         if (!(v & BIT64(31))) {                                       // not locked
@@ -121,6 +136,11 @@ void HPMSR::publish(const char *why)
         setProperty("MSR_1AD_TURBO_RATIO", rdmsr64(MSR_TURBO_RATIO), 64);
         setProperty("MSR_64C_TURBO_ACT", rdmsr64(MSR_TURBO_ACT), 64);
         setProperty("MSR_601_VR_CURRENT", rdmsr64(MSR_VR_CURRENT), 64);
+        if (gCfg.psys) {
+            uint64_t ps = rdmsr64(MSR_PSYS_LIMIT);
+            setProperty("MSR_65C_PSYS_LIMIT", ps, 64);
+            setProperty("PsysLocked", (ps >> 63) ? 1ULL : 0ULL, 32);
+        }
         setProperty("MSR_64F_PERF_LIMIT_NOW", rdmsr64(MSR_PERF_LIMIT), 64);
         // OR of every live status bit [15:0] seen while polling: run a load, then read this.
         setProperty("PerfLimitSeen_16bit", (uint64_t)limitSeen, 64);
@@ -163,6 +183,9 @@ bool HPMSR::start(IOService *provider)
     gCfg.pl1W   = bootArg("hpmsr_pl1", 0);
     gCfg.pl2W   = bootArg("hpmsr_pl2", 0);
     gCfg.tact   = bootArg("hpmsr_tact", 0xFFFF);
+    gCfg.psys    = bootArg("hpmsr_psys", 0) != 0;      // reads MSR 0x65C: Skylake..Coffee only
+    gCfg.psysPl1W = bootArg("hpmsr_psys_pl1", 0);
+    gCfg.psysPl2W = bootArg("hpmsr_psys_pl2", 0);
 
     // 0x1AD / 0x64C only exist on Skylake-era client cores: Skylake/Kaby/Coffee (family 6).
     uint32_t fam = 0, mod = 0;

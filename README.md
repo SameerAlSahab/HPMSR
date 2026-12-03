@@ -27,6 +27,8 @@ the firmware undid something (plus a safety re-apply every 8th tick).
 | `hpmsr_poll=<ms>` | poll interval, `0` = only start + wake | `250` |
 | `hpmsr_pl1=<W>` / `hpmsr_pl2=<W>` | package power limits, `0` = leave alone | `0` |
 | `hpmsr_tact=<n>` | write MSR 0x64C turbo activation ratio | untouched |
+| `hpmsr_psys=1` | read platform (PSys) power limit MSR 0x65C into ioreg | off |
+| `hpmsr_psys_pl1=<W>` / `hpmsr_psys_pl2=<W>` | write PSys PL1/PL2 (needs `hpmsr_psys=1`, only if unlocked) | `0` |
 
 ## Check that it works (no log access needed)
 
