@@ -18,6 +18,47 @@ the firmware undid something (plus a safety re-apply every 8th tick).
 `HPMSR.kext` goes in `EFI/OC/Kexts/` (not `UEFI/Drivers`) with a `Kernel -> Add` entry:
 `BundlePath` `HPMSR.kext`, `ExecutablePath` `Contents/MacOS/HPMSR`, `PlistPath` `Contents/Info.plist`.
 
+## Wireless LED / F11 key (HPWirelessLED)
+
+Second driver in the same kext (`HPWL.cpp`). Fixes the airplane-mode/wireless key LED that stays lit
+under macOS. The firmware interface is taken from the Linux
+[`hp-wmi.c`](https://github.com/torvalds/linux/blob/master/drivers/platform/x86/hp/hp-wmi.c) and
+[`wireless-hotkey.c`](https://github.com/torvalds/linux/blob/master/drivers/platform/x86/wireless-hotkey.c).
+
+The EC drives that LED from the radio state the OS reports through the HP WMI BIOS method. Windows/Linux
+report it at boot; macOS never does, so the EC keeps its power-on default (LED lit). Patching ACPI
+names (e.g. `WLBU`) only changes the ACPI side, not what the EC was told. The kext does what Linux does:
+
+- finds the WMI device by parsing `_WDG` (BIOS GUID `5FB7F034-2C63-45E9-BE91-3D44E2C707E4`, normally `WMBB`)
+- reads query `0x05` (legacy), falls back to `0x1b` (wireless2), exactly like `hp_wmi_rfkill_setup()`
+- writes "radios unblocked" at boot, on wake, and after every key event
+- key events: `HPQ6001` ACPI `Notify(0x80)` and the HP WMI event GUID (`_WED`, event id `0x05`)
+
+It attaches to `HPQ6001` and `PNP0C14` ACPI devices (`IOProviderClass IOACPIPlatformDevice`). Your DSDT
+must keep those devices visible to macOS and the WMI method must run (some HP BIOSes check `_OSI`).
+
+| arg | meaning | default |
+|---|---|---|
+| `-hpwloff` | load but do nothing | |
+| `-hpwldbg` | verbose IOLog | |
+| `hpwl_mode=<n>` | `1` radios unblocked (LED off), `2` radios blocked (LED on, to test polarity), `0` read-only diagnostics | `1` |
+| `hpwl_delay=<ms>` | delay before first apply after boot | `2000` |
+| `hpwl_evdelay=<ms>` | delay between key event and re-apply | `300` |
+| `hpwl_poll=<ms>` | re-check periodically (writes only on mismatch), `0` = off | `0` |
+| `hpwl_hk=0` | ignore key events | |
+| `hpwl_acpi=<NAME>` / `hpwl_acpiarg=<n>` | also call this ACPI method (e.g. `WLBU`) with an optional integer on every apply | off |
+
+Check it (`ioreg -l -c HPWirelessLED | grep -iE "role|wmi|wireless|rfkill|last|count|hook"`):
+
+- `Role` is `wmi` or `hotkey` (you should see one instance per matched device)
+- `WmiMethod` = `WMBB`, `HasBiosGuid = 1`: the BIOS GUID was found in `_WDG`
+- `LastWmiReturn = 0`: last query succeeded (`3/4/5` = BIOS rejected it, `4294967295` and similar = ACPI evaluation failed)
+- `Wireless_Raw`, `Wifi_SwOn`, `Wifi_HwOn`, ...: what the BIOS reports; `ApplyPath` = `legacy` or `wireless2`
+- `EventCount`/`LastNotify`/`LastWmiEventId`: press the key; these should change
+
+Troubleshooting: boot once with `hpwl_mode=2 -hpwldbg`. If the LED turns **on**/stays on and `hpwl_mode=1` turns it
+**off**, the interface works. If `LastWmiReturn` is non-zero or `HasBiosGuid = 0`, send that ioreg output.
+
 ## Boot-args (all optional)
 
 | arg | meaning | default |

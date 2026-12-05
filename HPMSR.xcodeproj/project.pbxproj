@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		A1B2C3D4E5F6071800000001 /* libkmod.a in Frameworks */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071800000002 /* libkmod.a */; };
 		46BEE1AD20E7810F005E451B /* HPMSR.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 46BEE1AC20E7810F005E451B /* HPMSR.cpp */; };
+		A1B2C3D4E5F6071800000011 /* HPWL.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071800000012 /* HPWL.cpp */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -17,6 +18,8 @@
 		46BEE1AC20E7810F005E451B /* HPMSR.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = HPMSR.cpp; sourceTree = "<group>"; };
 		46BEE1AE20E7810F005E451B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		46BEE1B420E78191005E451B /* HPMSR.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = HPMSR.hpp; sourceTree = "<group>"; };
+		A1B2C3D4E5F6071800000012 /* HPWL.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = HPWL.cpp; sourceTree = "<group>"; };
+		A1B2C3D4E5F6071800000013 /* HPWL.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = HPWL.hpp; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -54,6 +57,8 @@
 				46BEE1AC20E7810F005E451B /* HPMSR.cpp */,
 				46BEE1AE20E7810F005E451B /* Info.plist */,
 				46BEE1B420E78191005E451B /* HPMSR.hpp */,
+				A1B2C3D4E5F6071800000012 /* HPWL.cpp */,
+				A1B2C3D4E5F6071800000013 /* HPWL.hpp */,
 			);
 			path = HPMSR;
 			sourceTree = "<group>";
@@ -155,6 +160,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				46BEE1AD20E7810F005E451B /* HPMSR.cpp in Sources */,
+				A1B2C3D4E5F6071800000011 /* HPWL.cpp in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -283,7 +289,7 @@
 					"$(PROJECT_DIR)/MacKernelSDK/Library/x86_64",
 				);
 				MODULE_NAME = com.sameer.HPMSR;
-				MODULE_VERSION = 1.1.0;
+				MODULE_VERSION = 1.2.0;
 				OTHER_CFLAGS = (
 					"-mmmx",
 					"-msse",
@@ -319,7 +325,7 @@
 					"$(PROJECT_DIR)/MacKernelSDK/Library/x86_64",
 				);
 				MODULE_NAME = com.sameer.HPMSR;
-				MODULE_VERSION = 1.1.0;
+				MODULE_VERSION = 1.2.0;
 				OTHER_CFLAGS = (
 					"-mmmx",
 					"-msse",
