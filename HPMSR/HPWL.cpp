@@ -16,7 +16,7 @@ static UInt32 bootArg(const char *name, UInt32 def)
 void HPWirelessLED::writeLed(void)
 {
     OSNumber *arg = OSNumber::withNumber((UInt64)led, 32);
-    if (!arg) return;
+    if (arg == nullptr) return;
 
     OSObject *params[1] = { arg };
     UInt32 result = 0;
