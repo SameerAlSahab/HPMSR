@@ -46,10 +46,7 @@
 			<key>IOProviderClass</key>
 			<string>IOACPIPlatformDevice</string>
 			<key>IONameMatch</key>
-			<array>
-				<string>HPQ6001</string>
-				<string>PNP0C14</string>
-			</array>
+			<string>HPQ6001</string>
 		</dict>
 	</dict>
 	<key>NSHumanReadableCopyright</key>
