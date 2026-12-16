@@ -134,7 +134,7 @@ int HPWirelessLED::wmiQuery(UInt32 query, UInt32 command, void *buf, UInt32 insi
     OSNumber *inst = OSNumber::withNumber((UInt64)0, 32);
     OSNumber *midN = OSNumber::withNumber((UInt64)mid, 32);
     OSData   *args = OSData::withBytes(raw, sizeof(raw));
-    if (!inst || !midN || !args) {
+    if (inst == nullptr || midN == nullptr || !args) {
         OSSafeReleaseNULL(inst); OSSafeReleaseNULL(midN); OSSafeReleaseNULL(args);
         return lastWmiRet = -2;
     }
@@ -304,7 +304,7 @@ void HPWirelessLED::applyAcpiHook(void)
 
     setProperty("AcpiHookIOReturn", (UInt64)(UInt32)r, 32);
     OSNumber *n = OSDynamicCast(OSNumber, res);
-    if (n) setProperty("AcpiHookValue", n->unsigned64BitValue(), 64);
+    if (n != nullptr) setProperty("AcpiHookValue", n->unsigned64BitValue(), 64);
     OSSafeReleaseNULL(res);
 }
 
@@ -314,7 +314,7 @@ void HPWirelessLED::applyAcpiHook(void)
 void HPWirelessLED::evalWed(UInt32 notifyValue)
 {
     OSNumber *arg = OSNumber::withNumber((UInt64)notifyValue, 32);
-    if (!arg) return;
+    if (arg == nullptr) return;
     OSObject *params[1] = { arg };
     OSObject *res = nullptr;
     IOReturn r = acpi->evaluateObject("_WED", &res, params, 1);
@@ -428,8 +428,8 @@ bool HPWirelessLED::start(IOService *provider)
     cfg.hotkeys   = bootArg("hpwl_hk", 1) != 0;
     if (PE_parse_boot_argn("hpwl_acpi", cfg.acpiName, sizeof(cfg.acpiName)))
         cfg.acpiName[4] = 0;                            // ACPI names are 4 chars
-    else
-        cfg.acpiName[0] = 0;
+        else
+            cfg.acpiName[0] = 0;
     UInt32 a = 0;
     cfg.hasAcpiArg = PE_parse_boot_argn("hpwl_acpiarg", &a, sizeof(a));
     cfg.acpiArg = a;
@@ -516,5 +516,5 @@ IOReturn HPWirelessLED::setPowerState(unsigned long whichState, IOService *)
 {
     if (kIOPMPowerOff != whichState && started && !cfg.off)
         schedule(FlagApply, 1500);      // EC resets the LED state on resume
-    return kIOPMAckImplied;
+        return kIOPMAckImplied;
 }
