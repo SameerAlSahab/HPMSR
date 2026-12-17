@@ -42,4 +42,28 @@ private:
     UInt32 writes = 0;
 };
 
+// Test driver: tells the BIOS to switch the radios off/on through HP's WMI method (ACPI WMPV on
+// PNP0C14), the same commands Linux hp-wmi uses for rfkill. Only attaches with boot-arg hpwl_rftest=1.
+class HPWirelessRadio : public IOService
+{
+    OSDeclareDefaultStructors(HPWirelessRadio)
+public:
+    virtual bool start(IOService *provider) APPLE_KEXT_OVERRIDE;
+    virtual void stop(IOService *provider) APPLE_KEXT_OVERRIDE;
+
+private:
+    int  query(UInt32 command, UInt32 type, const void *in, UInt32 inSize, void *out, UInt32 outSize);
+    int  read(UInt32 type, void *out, UInt32 outSize);
+    void setRadios(bool on);
+    static void onTimer(OSObject *owner, IOTimerEventSource *sender);
+
+    IOACPIPlatformDevice *acpi = nullptr;    // provider (not retained)
+    IOWorkLoop *workLoop = nullptr;
+    IOTimerEventSource *timer = nullptr;
+
+    bool  useWireless = false;               // command type 0x05 works, else use 0x1b
+    UInt8 state2[128] = {};                  // reply of command type 0x1b
+    UInt32 step = 0;
+};
+
 #endif /* HPWL_h */
