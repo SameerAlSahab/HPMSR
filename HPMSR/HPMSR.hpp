@@ -10,6 +10,11 @@
 //    hpmsr_pl2=<W>    package PL2 in watts, 0 = leave alone  (default 0)
 //    hpmsr_tact=<n>   MSR 0x64C turbo activation ratio, 0xFFFF = leave alone (default)
 //
+//    hpmsr_force=1    keep the CPU requesting turbo on battery: sets HWP request (min=base, max=turbo,
+//                     EPP 0) or PERF_CTL ratio, and EPB 0, on all cores   (default off)
+//    hpmsr_force_ms=<ms>  re-apply interval while forcing, min 20   (default 100)
+//    hpmsr_minratio=<n>   HWP minimum ratio while forcing, 0 = base (guaranteed) ratio
+//
 //  Live state (no log access needed):   ioreg -l -c HPMSR | grep -iE "msr|count|poll"
 #ifndef HPMSR_h
 #define HPMSR_h

@@ -18,23 +18,6 @@ the firmware undid something (plus a safety re-apply every 8th tick).
 `HPMSR.kext` goes in `EFI/OC/Kexts/` (not `UEFI/Drivers`) with a `Kernel -> Add` entry:
 `BundlePath` `HPMSR.kext`, `ExecutablePath` `Contents/MacOS/HPMSR`, `PlistPath` `Contents/Info.plist`.
 
-## Wireless key LED (HPWirelessLED)
-
-Second driver in the same kext (`HPWL.cpp`). HP's Windows driver (`WirelessButtonDriver64.sys`) controls this LED by
-calling ACPI method `WLED` on `HPQ6001` with `0` or `1`; the kext makes the same call at start and after wake.
-It does not handle the key itself.
-
-| arg | meaning | default |
-|---|---|---|
-| `-hpwloff` | load but do nothing | |
-| `hpwl_led=<0\|1>` | value passed to `WLED` | `0` |
-| `hpwl_delay=<ms>` | delay before the first write | `2000` |
-| `hpwl_poll=<ms>` | write again periodically | `0` |
-| `hpwl_blink=1` | test: alternate 0/1 every 2 s | off |
-
-Check: `ioreg -l -c HPWirelessLED -w0 | grep Wled`. If `hpwl_blink=1` does not make the LED blink while `WledWrites`
-rises, the firmware's `WLED` does nothing under macOS and the DSDT needs a look.
-
 ## Boot-args (all optional)
 
 | arg | meaning | default |
@@ -44,6 +27,9 @@ rises, the firmware's `WLED` does nothing under macOS and the DSDT needs a look.
 | `hpmsr_poll=<ms>` | poll interval, `0` = only start + wake | `250` |
 | `hpmsr_pl1=<W>` / `hpmsr_pl2=<W>` | package power limits, `0` = leave alone | `0` |
 | `hpmsr_tact=<n>` | write MSR 0x64C turbo activation ratio | untouched |
+| `hpmsr_force=1` | keep requesting turbo on battery: all cores, HWP request min=base/max=turbo/EPP 0 (or PERF_CTL ratio if HWP is off) and EPB 0, re-applied every `hpmsr_force_ms` | off |
+| `hpmsr_force_ms=<ms>` | forcing interval (min 20) | `100` |
+| `hpmsr_minratio=<n>` | HWP minimum ratio while forcing, `0` = base ratio | `0` |
 | `hpmsr_psys=1` | read platform (PSys) power limit MSR 0x65C into ioreg | off |
 | `hpmsr_psys_pl1=<W>` / `hpmsr_psys_pl2=<W>` | write PSys PL1/PL2 (needs `hpmsr_psys=1`, only if unlocked) | `0` |
 
@@ -58,6 +44,9 @@ ioreg -l -c HPMSR | grep -iE "msr|count|poll|bit"
 - `PkgLimitLocked = 1`: PL1/PL2 cannot be changed from the OS.
 - `MSR_1AD_TURBO_RATIO`, `MSR_64C_TURBO_ACT`, `MSR_601_VR_CURRENT`: extra limits to compare against `powermetrics`.
 - `PerfLimitSeen_16bit`: OR of the live "limit reasons" bits (MSR 0x64F) seen while polling. Run a load, then read it: it names what holds the clock down (PROCHOT, thermal, VR, power limit...).
+
+- `HWPEnabled`, `EPB`, `CurrentRatio`, `PerfCtlRatioRequest`, `MSR_774_HWP_REQUEST_cpu`: what macOS asks for. Run the same command on battery and on AC and compare.
+- `PerfLimitLog_sticky`: limit reasons since boot (bit 0 PROCHOT, 1 thermal, 4 PL1, 5 PL2, 6 current, 8 VR thermal...).
 
 Then run a 4-thread load on battery and watch the frequency (Intel Power Gadget or
 `sudo powermetrics --samplers cpu_power -i 1000`).

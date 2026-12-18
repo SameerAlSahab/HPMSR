@@ -35,32 +35,6 @@
 			<key>IOResourceMatch</key>
 			<string>IOKit</string>
 		</dict>
-		<key>HPWirelessLED</key>
-		<dict>
-			<key>CFBundleIdentifier</key>
-			<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
-			<key>IOClass</key>
-			<string>HPWirelessLED</string>
-			<key>IOMatchCategory</key>
-			<string>HPWirelessLED</string>
-			<key>IOProviderClass</key>
-			<string>IOACPIPlatformDevice</string>
-			<key>IONameMatch</key>
-			<string>HPQ6001</string>
-		</dict>
-		<key>HPWirelessRadio</key>
-		<dict>
-			<key>CFBundleIdentifier</key>
-			<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
-			<key>IOClass</key>
-			<string>HPWirelessRadio</string>
-			<key>IOMatchCategory</key>
-			<string>HPWirelessRadio</string>
-			<key>IOProviderClass</key>
-			<string>IOACPIPlatformDevice</string>
-			<key>IONameMatch</key>
-			<string>PNP0C14</string>
-		</dict>
 	</dict>
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright © 2018 Park Ju Hyung, 2025 Sameer Al Sahab. BSD 2-Clause.</string>
